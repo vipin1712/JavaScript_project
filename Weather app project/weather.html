@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --bg: #e3f2fd;
+  --card: #ffffff;
+  --text: #000;
+}
+.dark {
+  --bg: #121212;
+  --card: #1e1e1e;
+  --text: #fff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app {
+  background: var(--card);
+  width: 360px;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.search {
+  display: flex;
+  margin: 15px 0;
+}
+
+.search input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 5px 0 0 5px;
+  border: none;
+  outline: none;
+}
+
+.search button {
+  padding: 10px;
+  border: none;
+  cursor: pointer;
+  background: #2196f3;
+  color: white;
+  border-radius: 0 5px 5px 0;
+}
+
+.weather {
+  text-align: center;
+}
+
+.weather img {
+  width: 90px;
+}
+
+.temp {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.forecast {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.day {
+  background: #2196f3;
+  color: white;
+  padding: 10px;
+  border-radius: 8px;
+  min-width: 70px;
+  text-align: center;
+}
+
+button.toggle {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text);
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div class="top">
+    <h3> Weather</h3>
+    <button class="toggle" onclick="toggleMode()">🌙</button>
+  </div>
+
+  <div class="search">
+    <input type="text" id="city" placeholder="Enter city">
+    <button onclick="getWeather()">🔍</button>
+  </div>
+
+  <button onclick="getLocation()">📍 Use My Location</button>
+
+  <div class="weather" id="weather"></div>
+  <div class="forecast" id="forecast"></div>
+</div>
+
+<script>
+const apiKey = "a7dc8d7c3e6fd5ca562b22b820eb4d52";
+
+function toggleMode() {
+  document.body.classList.toggle("dark");
+}
+
+function getWeather() {
+  const city = document.getElementById("city").value;
+  fetchWeather(`q=${city}`);
+}
+
+
+function getLocation() {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const latitude = pos.coords.latitude;
+      const longitude = pos.coords.longitude;
+      fetchWeather(`lat=${latitude}&lon=${longitude}`);
+    },
+    (error) => {
+      alert("Location access denied. Please allow location.");
+    }
+  );
+}
+
+
+function fetchWeather(query) {
+  fetch(`https://api.openweathermap.org/data/2.5/weather?${query}&appid=${apiKey}&units=metric`)
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById("weather").innerHTML = `
+        <img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png">
+        <div class="temp">${Math.round(data.main.temp)}°C</div>
+        <div>${data.name}</div>
+        <div>${data.weather[0].description}</div>
+      `;
+      getForecast(data.coord.lat, data.coord.lon);
+    });
+}
+
+function getForecast(lat, lon) {
+  fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`)
+    .then(res => res.json())
+    .then(data => {
+      const days = {};
+      data.list.forEach(item => {
+        const day = item.dt_txt.split(" ")[0];
+        if (!days[day]) days[day] = item;
+      });
+
+      document.getElementById("forecast").innerHTML = Object.values(days)
+        .slice(0,5)
+        .map(d => `
+          <div class="day">
+            <div>${new Date(d.dt_txt).toLocaleDateString('en',{weekday:'short'})}</div>
+            <img src="https://openweathermap.org/img/wn/${d.weather[0].icon}.png">
+            <div>${Math.round(d.main.temp)}°</div>
+          </div>
+        `).join("");
+    });
+}
+</script>
+</body>
+</html>
